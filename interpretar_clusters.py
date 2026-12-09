@@ -426,6 +426,53 @@ def explicar_audio_clasificado(
         f"  5. Articulación / Sonorid.: {texto_artic}",
     ]
 
+    detalle_dimensiones = [
+        {
+            "clave": "tono",
+            "nombre": "Tono vocal (F0)",
+            "nivel": cats_audio["tono"]["nivel"].capitalize(),
+            "z": round(z_audio["tono"], 2),
+            "valor_audio": f"{f0_a:.1f} Hz" if not np.isnan(f0_a) else "No detectado",
+            "ref_cluster": f"{m_cl['f0_mean']:.1f} Hz",
+        },
+        {
+            "clave": "timbre",
+            "nombre": "Timbre / Brillo espectral",
+            "nivel": cats_audio["timbre"]["nivel"].capitalize(),
+            "z": round(z_audio["timbre"], 2),
+            "valor_audio": f"Centroide {cent_a:.0f} Hz",
+            "ref_cluster": f"{m_cl['centroid_mean']:.0f} Hz",
+        },
+        {
+            "clave": "expresividad",
+            "nombre": "Entonación / Expresividad",
+            "nivel": cats_audio["expresividad"]["nivel"].capitalize(),
+            "z": round(z_audio["expresividad"], 2),
+            "valor_audio": (
+                f"Rango {f0_r:.1f} Hz (desv. {f0_s:.1f} Hz)"
+                if not np.isnan(f0_r)
+                else "No disponible"
+            ),
+            "ref_cluster": f"Rango {m_cl['f0_range']:.1f} Hz",
+        },
+        {
+            "clave": "intensidad",
+            "nombre": "Intensidad / Volumen",
+            "nivel": cats_audio["intensidad"]["nivel"].capitalize(),
+            "z": round(z_audio["intensidad"], 2),
+            "valor_audio": f"RMS {rms_a:.4f}",
+            "ref_cluster": f"RMS {m_cl['rms_mean']:.4f}",
+        },
+        {
+            "clave": "articulacion",
+            "nombre": "Articulación / Sonoridad",
+            "nivel": cats_audio["articulacion"]["nivel"].capitalize(),
+            "z": round(z_audio["articulacion"], 2),
+            "valor_audio": f"{voiced_a * 100:.1f}% sonoro · ZCR {zcr_a:.4f}",
+            "ref_cluster": f"{m_cl['voiced_ratio'] * 100:.1f}% sonoro",
+        },
+    ]
+
     # Seleccionar las 2 dimensiones donde el audio está más alineado con el clúster ganador
     z_ganador = perfil_ganador["z_dims"]
     if segundo_cluster_id is not None and segundo_cluster_id in perfiles_k:
@@ -460,6 +507,7 @@ def explicar_audio_clasificado(
 
     return {
         "lineas_dimensiones": lineas_dimensiones,
+        "detalle_dimensiones": detalle_dimensiones,
         "motivo": motivo,
         "categorias_audio": {d: cats_audio[d]["nivel"] for d in NOMBRES_DIMENSIONES},
     }

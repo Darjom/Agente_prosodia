@@ -1,0 +1,32 @@
+# Entornos virtuales de Python
+.venv/
+venv/
+env/
+ENV/
+
+# Caché y bytecode de Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Empaquetado y compilación
+build/
+dist/
+*.egg-info/
+
+# Archivos del sistema operativo (macOS / Windows)
+.DS_Store
+._*
+Thumbs.db
+
+# Editores / IDEs y variables locales
+.vscode/
+.idea/
+.env
+.mplconfig/
+
+# Grabaciones de voz de prueba en vivo
+grabaciones_prueba/
