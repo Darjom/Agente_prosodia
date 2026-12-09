@@ -3,10 +3,17 @@ import time
 from pathlib import Path
 
 import joblib
-import librosa
+try:
+    import librosa
+except ImportError:
+    librosa = None
 import matplotlib
 import numpy as np
 import pandas as pd
+from interpretar_clusters import (
+    formatear_catalogo_clusters,
+    generar_significados_todos_k,
+)
 from joblib import Parallel, delayed
 from scipy.cluster.hierarchy import dendrogram, linkage
 from scipy.optimize import linear_sum_assignment
@@ -48,6 +55,11 @@ SEMILLA = 42
 # 1. EXTRACCIÓN DE VECTORES ACÚSTICOS GLOBALES
 # =============================================================================
 def extraer_vector_audio(ruta_audio: Path) -> dict | None:
+    if librosa is None:
+        raise ImportError(
+            "Se requiere 'librosa' para extraer vectores desde archivos .wav. "
+            "Instala las dependencias con: pip install -r requirements.txt"
+        )
     try:
         y, sr = librosa.load(str(ruta_audio), sr=SR_OBJETIVO, mono=True)
         y, _ = librosa.effects.trim(y, top_db=25)
@@ -262,6 +274,7 @@ def graficar_silueta_y_pca2d(
     k: int,
     nombre_archivo: str,
     titulo_extra: str,
+    perfiles_k: dict[int, dict] | None = None,
 ) -> None:
     sil_avg = silhouette_score(X_pca, labels)
     sil_vals = silhouette_samples(X_pca, labels)
@@ -291,7 +304,11 @@ def graficar_silueta_y_pca2d(
     for i in range(k):
         mask = labels == i
         color = plt.cm.tab10(i % 10)
-        ax2.scatter(X_2d[mask, 0], X_2d[mask, 1], s=18, alpha=0.75, color=color, label=f"Clúster {i} (n={mask.sum()})")
+        if perfiles_k and i in perfiles_k:
+            etiqueta_leg = f"C{i}: {perfiles_k[i]['etiqueta_corta']} (n={mask.sum()})"
+        else:
+            etiqueta_leg = f"Clúster {i} (n={mask.sum()})"
+        ax2.scatter(X_2d[mask, 0], X_2d[mask, 1], s=18, alpha=0.75, color=color, label=etiqueta_leg)
         cx, cy = X_2d[mask, 0].mean(), X_2d[mask, 1].mean()
         ax2.scatter(cx, cy, marker="X", s=160, color="black", edgecolor="white", linewidth=1.2)
 
@@ -467,10 +484,17 @@ def main() -> None:
     modelo_km_optimo = modelos_km[mejor_k]
     lbl_optimo = etiquetas_km[mejor_k]
 
+    # Interpretación semántica automática para todos los valores de k entrenados
+    significados_por_k, stats_globales_perfil, df_significados = generar_significados_todos_k(
+        df_feat, etiquetas_km
+    )
+    df_significados.to_csv(CARPETA_SALIDA / "significado_clusters_por_k.csv", index=False)
+
     graficar_silueta_y_pca2d(
         X_pca, X_2d, lbl_optimo, mejor_k,
         nombre_archivo="03_silueta_y_pca2d_optimo.png",
         titulo_extra=f"K-Means óptimo k={mejor_k}",
+        perfiles_k=significados_por_k.get(mejor_k),
     )
 
     # Perfil acústico descriptivo por clúster
@@ -478,9 +502,13 @@ def main() -> None:
     df_perfil["cluster_optimo"] = lbl_optimo
     cols_resumen = ["f0_mean", "f0_std", "rms_mean", "zcr_mean", "centroid_mean", "mfcc_1_mean", "mfcc_2_mean"]
     resumen_clusters = df_perfil.groupby("cluster_optimo")[cols_resumen].mean().round(3)
+    resumen_clusters["significado"] = [
+        significados_por_k[mejor_k][cid]["titulo"] for cid in resumen_clusters.index
+    ]
     resumen_clusters.to_csv(CARPETA_SALIDA / "perfil_acustico_clusters.csv")
     print(f"\n=== PERFIL ACÚSTICO PROMEDIO POR CLÚSTER (K-Means k={mejor_k}) ===")
     print(resumen_clusters.to_string())
+    print("\n" + formatear_catalogo_clusters(significados_por_k[mejor_k], mejor_k, mejor_k))
 
     # =========================================================================
     # 5. EVALUACIÓN EXTERNA POST-HOC (SOLO PARA MEDIR PORCENTAJE DE ACIERTO)
@@ -511,6 +539,7 @@ def main() -> None:
                     X_pca, X_2d, etiquetas_km[k_acento], k_acento,
                     nombre_archivo=f"03b_silueta_y_pca2d_k{k_acento}_acentos.png",
                     titulo_extra=f"K-Means k={k_acento} (N° de acentos)",
+                    perfiles_k=significados_por_k.get(k_acento),
                 )
                 for nombre_alg, mapa_lbl in [("K-Means", etiquetas_km), ("Jerarquico_Ward", etiquetas_agg)]:
                     ev = evaluar_correspondencia_externa(y_acento, mapa_lbl[k_acento])
@@ -581,6 +610,8 @@ def main() -> None:
             "mejor_k": mejor_k,
             "feature_cols": cols_num,
             "perfil_acustico": resumen_clusters,
+            "significados_por_k": significados_por_k,
+            "stats_globales_perfil": stats_globales_perfil,
         },
         ruta_modelo,
     )

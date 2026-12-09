@@ -1,5 +1,5 @@
 Referencia_PostHoc,Algoritmo,k,Exactitud (%),Sensibilidad / Recall (%),Precisión (%),F1-score (%)
-Acento Regional,K-Means,4,31.08,31.08,31.24,31.1
+Acento Regional,K-Means,4,31.0,31.0,31.14,31.02
 Acento Regional,Jerarquico_Ward,4,28.75,28.75,34.16,26.36
-Género / Rango Tonal,K-Means,2,97.17,97.17,97.21,97.17
+Género / Rango Tonal,K-Means,2,97.25,97.25,97.31,97.25
 Género / Rango Tonal,Jerarquico_Ward,2,92.75,92.75,93.09,92.74

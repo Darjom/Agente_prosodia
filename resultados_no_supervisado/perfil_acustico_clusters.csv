@@ -1,3 +1,3 @@
-cluster_optimo,f0_mean,f0_std,rms_mean,zcr_mean,centroid_mean,mfcc_1_mean,mfcc_2_mean
-0,135.103,22.555,0.149,0.103,1388.832,-188.257,116.886
-1,225.892,41.128,0.142,0.131,1601.394,-194.244,97.261
+cluster_optimo,f0_mean,f0_std,rms_mean,zcr_mean,centroid_mean,mfcc_1_mean,mfcc_2_mean,significado
+0,226.216,41.143,0.143,0.131,1601.114,-194.149,97.267,"Voz aguda, entonación expresiva y timbre brillante"
+1,135.24,22.63,0.149,0.103,1390.12,-188.374,116.786,"Voz grave, entonación estable y timbre cálido"
